@@ -135,3 +135,25 @@ def test_unrelated_accounts_do_not_affect_monitored_account():
         """
     )
     assert errors == []
+
+
+def test_multiple_postings_same_account_in_one_transaction_reports_once():
+    errors = _run_plugin(
+        """
+        2024-01-01 open Assets:Cash USD
+          non_negative_from: 2024-01-01
+        2024-01-01 open Equity:Opening-Balances
+        2024-01-01 open Income:Test
+
+        2024-01-02 * "seed"
+          Assets:Cash  10 USD
+          Equity:Opening-Balances
+
+        2024-01-03 * "two postings hit same account"
+          Assets:Cash  -5 USD
+          Assets:Cash  -10 USD
+          Income:Test
+        """
+    )
+    assert len(errors) == 1
+    assert "2024-01-03" in errors[0].message

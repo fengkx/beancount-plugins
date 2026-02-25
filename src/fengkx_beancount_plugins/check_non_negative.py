@@ -32,6 +32,13 @@ def _parse_date(value: str | datetime.date) -> datetime.date | None:
     return None
 
 
+def _first_negative_position(inventory: Inventory):
+    for pos in inventory:
+        if pos.units.number < 0:
+            return pos
+    return None
+
+
 def check_non_negative(
     entries: list[data.Directive], options_map: dict
 ) -> tuple[list[data.Directive], list]:
@@ -73,39 +80,41 @@ def check_non_negative(
     # causes a transition from non-negative to negative (each "negative streak"),
     # so errors match Fava's journal 1:1.
     balances: dict[str, Inventory] = defaultdict(Inventory)
-    was_negative_before: dict[str, bool] = {}
     causing_errors: list[tuple[str, data.Transaction, object]] = []
 
     for entry in padded_entries:
         if not isinstance(entry, data.Transaction):
             continue
 
-        for account in monitored:
-            if entry.date >= monitored[account]:
-                was_negative_before[account] = any(
-                    pos.units.number < 0 for pos in balances[account]
-                )
-            else:
-                was_negative_before[account] = False
+        touched_accounts: set[str] = set()
+        before_negative: dict[str, bool] = {}
 
         for posting in entry.postings:
             if posting.account not in monitored or posting.units is None:
                 continue
+            account = posting.account
+            touched_accounts.add(account)
+            if account not in before_negative:
+                if entry.date >= monitored[account]:
+                    before_negative[account] = (
+                        _first_negative_position(balances[account]) is not None
+                    )
+                else:
+                    before_negative[account] = False
             try:
-                balances[posting.account].add_position(posting)
+                balances[account].add_position(posting)
             except Exception:
                 continue
 
-        for account, from_date in monitored.items():
+        for account in touched_accounts:
+            from_date = monitored[account]
             if entry.date < from_date:
                 continue
-            if was_negative_before[account]:
+            if before_negative.get(account, False):
                 continue
-            inventory = balances[account]
-            for pos in inventory:
-                if pos.units.number < 0:
-                    causing_errors.append((account, entry, pos))
-                    break
+            negative_pos = _first_negative_position(balances[account])
+            if negative_pos is not None:
+                causing_errors.append((account, entry, negative_pos))
 
     for account, entry, pos in causing_errors:
         from_date = monitored[account]
