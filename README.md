@@ -33,8 +33,9 @@ Configure an account with `Open` metadata:
   non_negative_from: 2024-01-01
 ```
 
-When the running balance for that account becomes negative on or after the date,
-the plugin reports a loader error.
+When the running balance for that account becomes negative on or after the date
+(checked after each transaction, not by end-of-day aggregation), the plugin
+reports a loader error.
 
 ## Development
 

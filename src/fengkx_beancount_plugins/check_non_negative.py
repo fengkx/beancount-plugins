@@ -113,7 +113,8 @@ def check_non_negative(
             LoadError(
                 entry.meta,
                 f"Account {account} must not have negative balance from {from_date}: "
-                f"end-of-day balance on {entry.date} was {pos.units.number} "
+                f"running balance after transaction on {entry.date} "
+                f"was {pos.units.number} "
                 f"{pos.units.currency}",
                 entry,
             )
