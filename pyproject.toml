@@ -1,6 +1,6 @@
 [project]
 name = "fengkx_beancount_plugins"
-version = "0.1.1"
+version = "0.1.2"
 description = "Beancount plugins including a non-negative balance checker"
 readme = "README.md"
 license = "MIT"
